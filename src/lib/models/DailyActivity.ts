@@ -258,8 +258,8 @@ export class DailyActivity {
       opts.includeZeroScores || u.totalLeetcodeSolved > 0 || u.totalCodechefSolved > 0 || u.totalPoints > 0
     );
     const sortedLeaderboard = ranked.sort((a, b) => {
-      // Lifetime ranks by solves; points would just repeat the "all" board.
-      if (range !== 'lifetime' && b.totalPoints !== a.totalPoints) {
+      // Points first on every range, lifetime included; solves break ties.
+      if (b.totalPoints !== a.totalPoints) {
         return b.totalPoints - a.totalPoints;
       }
       const totalSolvedB = b.totalLeetcodeSolved + b.totalCodechefSolved;
