@@ -9,7 +9,7 @@
  * until every member is marked.
  */
 
-import { csvText, xlsxBytes, XLSX_MIME, type Cell, type Sheet } from './xlsx';
+import { csvText, xlsxBytes, XLSX_MIME, type Cell, type Fill, type Sheet } from './xlsx';
 
 export interface RosterEntry {
   email: string;
@@ -102,6 +102,13 @@ function registerRows(records: AttendanceRecord[]): Cell[][] {
 
 const DAY_WIDTHS = [12, 14, 28, 36, 10];
 
+const markFill = (v: Cell): Fill | undefined =>
+  v === 'Present' || v === 'P' ? 'green' : v === 'Absent' || v === 'A' ? 'red' : undefined;
+/** One student per row with Status last: the whole row green or red. */
+const byStatus = (row: Cell[]) => markFill(row[row.length - 1]);
+/** Register rows mix days, so only the P/A cells after Name and Email are coloured. */
+const byMark = (row: Cell[], col: number) => (col >= 2 ? markFill(row[col]) : undefined);
+
 /* ── Downloads ──────────────────────────────────────────────────────────── */
 
 function save(filename: string, data: BlobPart, mime: string) {
@@ -124,7 +131,7 @@ async function emit(base: string, format: ExportFormat, sheets: Sheet[], csvRows
 export function downloadDay(record: AttendanceRecord, format: ExportFormat) {
   const rows = [LONG_HEADER, ...longRows([record])];
   return emit(`attendance-${slug(record.cohort)}-${record.date}`, format, [
-    { name: 'Attendance', rows, widths: DAY_WIDTHS },
+    { name: 'Attendance', rows, widths: DAY_WIDTHS, fill: byStatus },
     { name: 'Summary', rows: sessionRows([record]), widths: [12, 14, 9, 9, 9, 13, 30, 30, 22] },
   ], rows);
 }
@@ -134,9 +141,9 @@ export function downloadHistory(cohort: string, records: AttendanceRecord[], for
   const sorted = [...records].sort((a, b) => a.date.localeCompare(b.date));
   const long = [LONG_HEADER, ...longRows(sorted)];
   return emit(`attendance-${slug(cohort)}-all-dates`, format, [
-    { name: 'Register', rows: registerRows(sorted), widths: [28, 36, ...sorted.map(() => 11), 9, 9, 13] },
+    { name: 'Register', rows: registerRows(sorted), widths: [28, 36, ...sorted.map(() => 11), 9, 9, 13], fill: byMark },
     { name: 'Sessions', rows: sessionRows(sorted), widths: [12, 14, 9, 9, 9, 13, 30, 30, 22] },
-    { name: 'All records', rows: long, widths: DAY_WIDTHS },
+    { name: 'All records', rows: long, widths: DAY_WIDTHS, fill: byStatus },
   ], long);
 }
 
@@ -158,6 +165,7 @@ export function downloadClubsDay(date: string, clubs: { cohort: string; record: 
       name: r.cohort,
       rows: [['Name', 'Email', 'Status'], ...[...r.roster].sort(byName).map((m) => [m.name, m.email, statusOf(r, m.email)])],
       widths: [28, 36, 10],
+      fill: byStatus,
     })),
   ], long);
 }

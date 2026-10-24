@@ -8,7 +8,7 @@
 // also opened by an independent reader to prove Excel-compatible structure.
 
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
@@ -78,6 +78,11 @@ await att.downloadClubsDay('2026-09-25', [
   { cohort: 'Coders Club', record: d2 }, { cohort: 'Crypton Club', record: null }, { cohort: 'DevStudio', record: null },
 ], 'xlsx'); await keep();
 
+// Row colours: d1 has 1 present + 2 absent members, 5 columns each. s=2 green, s=3 red.
+const dayXml = await (await req('jszip').loadAsync(readFileSync(xlsxFiles[0]))).file('xl/worksheets/sheet1.xml').async('string');
+assert.equal((dayXml.match(/ s="2"/g) || []).length, 5, 'present row fully green');
+assert.equal((dayXml.match(/ s="3"/g) || []).length, 10, 'absent rows fully red');
+
 // History CSV: long format, oldest date first, late joiner only on the day they were a member.
 await att.downloadHistory('Coders Club', [d2, d1], 'csv');
 csv = (await take()).bytes.toString('utf8');
@@ -98,8 +103,14 @@ assert len(rows) == 4
 names = [r[2] for r in rows[1:]]
 assert '=HYPERLINK("x")' in names and 'Ánanya <&> "Rao"' in names and 'CtrlChar' in names, names
 assert wb['Attendance'].freeze_panes == 'A2'
+GREEN, RED, NONE = 'FFC6EFCE', 'FFFFC7CE', '00000000'
+for row in wb['Attendance'].iter_rows():
+    want = NONE if row[0].row == 1 else GREEN if row[4].value == 'Present' else RED
+    assert all(c.fill.fgColor.rgb == want for c in row), (row[2].value, [c.fill.fgColor.rgb for c in row])
 wb = openpyxl.load_workbook(hist)
 assert wb.sheetnames == ['Register', 'Sessions', 'All records'], wb.sheetnames
+late_cells = [r for r in wb['Register'].iter_rows() if r[1].value == 'd@mite.ac.in'][0]
+assert [c.fill.fgColor.rgb for c in late_cells[:4]] == [NONE, NONE, NONE, RED], [c.fill.fgColor.rgb for c in late_cells]
 reg = list(wb['Register'].values)
 assert reg[0][:4] == ('Name','Email','2026-09-24','2026-09-25'), reg[0]
 late = [r for r in reg if r[1] == 'd@mite.ac.in'][0]

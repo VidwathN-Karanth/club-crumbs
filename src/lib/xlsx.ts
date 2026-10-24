@@ -1,6 +1,7 @@
 /**
- * A minimal .xlsx writer: plain text/number cells, a bold frozen header row and
- * column widths. That is all an attendance export needs, and it avoids pulling
+ * A minimal .xlsx writer: plain text/number cells, a bold frozen header row,
+ * column widths and green/red cell fills. That is all an attendance export
+ * needs, and it avoids pulling
  * a 1 MB spreadsheet library into the bundle. JSZip is already a dependency
  * (docx uses it) and is loaded only when a file is actually generated.
  *
@@ -9,6 +10,7 @@
  */
 
 export type Cell = string | number | null | undefined;
+export type Fill = 'green' | 'red';
 
 export interface Sheet {
   name: string;
@@ -17,7 +19,12 @@ export interface Sheet {
   widths?: number[];
   /** Bold + freeze the first row. Default true. */
   header?: boolean;
+  /** Background for one cell of a data row; the header row is never filled. */
+  fill?: (row: Cell[], col: number) => Fill | undefined;
 }
+
+// Indexes into cellXfs in STYLES below.
+const FILL_STYLE: Record<Fill, number> = { green: 2, red: 3 };
 
 export const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
@@ -65,9 +72,11 @@ function sheetXml(sheet: Sheet): string {
     .map((row, r) => {
       const cells = row
         .map((value, c) => {
-          if (value === null || value === undefined || value === '') return '';
           const ref = `${colName(c)}${r + 1}`;
-          const style = header && r === 0 ? ' s="1"' : '';
+          const fill = header && r === 0 ? undefined : sheet.fill?.(row, c);
+          const style = header && r === 0 ? ' s="1"' : fill ? ` s="${FILL_STYLE[fill]}"` : '';
+          // A blank cell in a filled row is still written, so the colour has no gaps.
+          if (value === null || value === undefined || value === '') return fill ? `<c r="${ref}"${style}/>` : '';
           if (typeof value === 'number' && Number.isFinite(value)) {
             return `<c r="${ref}"${style}><v>${value}</v></c>`;
           }
@@ -96,11 +105,16 @@ const STYLES =
   '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
   '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
   '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>' +
-  '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
+  // Fills 0 and 1 are reserved by Excel; 2 is green (#C6EFCE), 3 is red (#FFC7CE).
+  '<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' +
+  '<fill><patternFill patternType="solid"><fgColor rgb="FFC6EFCE"/><bgColor indexed="64"/></patternFill></fill>' +
+  '<fill><patternFill patternType="solid"><fgColor rgb="FFFFC7CE"/><bgColor indexed="64"/></patternFill></fill></fills>' +
   '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
   '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-  '<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
-  '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>' +
+  '<cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+  '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+  '<xf numFmtId="0" fontId="0" fillId="2" borderId="0" xfId="0" applyFill="1"/>' +
+  '<xf numFmtId="0" fontId="0" fillId="3" borderId="0" xfId="0" applyFill="1"/></cellXfs>' +
   '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
   '</styleSheet>';
 
