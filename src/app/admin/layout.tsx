@@ -416,8 +416,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
         {/* --- CENTER WORKSPACE --- */}
         <main className="flex-1 min-w-0 flex flex-col min-h-screen">
-          <header className="relative h-14 border-b border-white/10 bg-black/20 backdrop-blur-md px-6 hidden md:flex items-center justify-between z-20">
-            <div className="flex items-center gap-2 font-mono text-xs text-white/40">
+          <header className="relative h-14 border-b border-white/10 bg-black/20 backdrop-blur-md px-6 hidden md:flex items-center justify-between gap-3 z-20">
+            <div className="flex min-w-0 items-center gap-2 whitespace-nowrap overflow-hidden font-mono text-xs text-white/40">
               <span>Console:</span>
               <span className="text-cyber-blue font-bold uppercase">{active?.name || 'OVERVIEW'}</span>
               <span className="hidden lg:flex items-center gap-2 ml-2 pl-3 border-l border-white/10">
@@ -426,7 +426,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               </span>
             </div>
 
-            <div className="absolute left-1/2 -translate-x-1/2 flex items-center gap-2.5 border border-white/10 bg-white/5 px-4 py-1.5 rounded-full font-mono">
+            <div className="flex shrink-0 items-center gap-2.5 border border-white/10 bg-white/5 px-4 py-1.5 rounded-full font-mono">
               <Clock className="w-4 h-4 text-primary" strokeWidth={1.5} />
               <span className="text-white font-bold font-mono text-lg min-w-[100px] text-center leading-none tabular-nums">
                 {timeStr || '00:00:00'}
@@ -454,7 +454,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
             <div className="flex items-center gap-3">
               <SwitchRoleButton />
-              <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cyber-purple/30 bg-cyber-purple/10 text-[10px] font-mono font-bold uppercase tracking-wider text-cyber-purple">
+              <span className="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cyber-purple/30 bg-cyber-purple/10 text-[10px] font-mono font-bold uppercase tracking-wider text-cyber-purple">
                 <Activity className="w-3 h-3" /> Staff access
               </span>
             </div>

@@ -37,9 +37,10 @@ export default function SwitchRoleButton({ className = '' }: { className?: strin
     <button
       onClick={() => router.push('/choose-access')}
       title="Switch role"
-      className={`flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-white/60 transition hover:text-white hover:border-white/30 cursor-pointer ${className}`}
+      aria-label="Switch role"
+      className={`flex shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-white/60 transition hover:text-white hover:border-white/30 cursor-pointer ${className}`}
     >
-      <Repeat className="h-3 w-3" /> Switch role
+      <Repeat className="h-3 w-3" /> <span className="hidden xl:inline">Switch role</span>
     </button>
   );
 }

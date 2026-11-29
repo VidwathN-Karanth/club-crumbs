@@ -400,8 +400,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <main className="flex-1 min-w-0 flex flex-col min-h-screen pb-16 md:pb-0">
         
         {/* --- DESKTOP TOP NAVIGATION BAR --- */}
-        <header className="relative h-14 border-b border-white/10 bg-black/20 backdrop-blur-md px-6 hidden md:flex items-center justify-between z-20">
-          <div className="flex items-center gap-2 font-mono text-xs text-white/40">
+        <header className="relative h-14 border-b border-white/10 bg-black/20 backdrop-blur-md px-6 hidden md:flex items-center justify-between gap-3 z-20">
+          <div className="flex min-w-0 items-center gap-2 whitespace-nowrap overflow-hidden font-mono text-xs text-white/40">
             <span>Workspace:</span>
             <span className="text-cyber-blue font-bold uppercase">{menuItems.find(item => pathname.replace(/\/$/, '') === item.path.replace(/\/$/, ''))?.name || 'DASHBOARD'}</span>
             {/* Today's date lives here rather than stacked under the clock,
@@ -413,7 +413,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </div>
 
           {/* Live digital clock and the theme switch. */}
-          <div className="absolute left-1/2 -translate-x-1/2 flex items-center gap-2.5 border border-white/10 bg-white/5 px-4 py-1.5 rounded-full font-mono">
+          <div className="flex shrink-0 items-center gap-2.5 border border-white/10 bg-white/5 px-4 py-1.5 rounded-full font-mono">
             <Clock className="w-4 h-4 text-primary" strokeWidth={1.5} />
             <span className="text-white font-bold font-mono text-lg min-w-[100px] text-center leading-none tabular-nums">
               {timeStr || '00:00:00'}

@@ -246,9 +246,9 @@ export default function LeaderLayout({ children }: { children: React.ReactNode }
             sidebarOpen ? 'px-4' : 'px-2'
           }`}
         >
-          <div className="space-y-6">
+          <div className="flex flex-col flex-1 min-h-0 space-y-6">
             {/* Logo row with the collapse/expand arrow beside it. */}
-            <div className={sidebarOpen ? 'flex items-center justify-between' : 'flex flex-col items-center gap-2'}>
+            <div className={`shrink-0 ${sidebarOpen ? 'flex items-center justify-between' : 'flex flex-col items-center gap-2'}`}>
               {sidebarOpen ? (
                 <span className="flex items-center gap-2 text-sm font-bold text-white min-w-0">
                   <LayoraMark className="h-6 w-6 shrink-0" glyphClassName="text-xs" />
@@ -270,7 +270,7 @@ export default function LeaderLayout({ children }: { children: React.ReactNode }
 
             {sidebarOpen ? (
               <div
-                className="rounded-xl border p-3"
+                className="rounded-xl border p-3 shrink-0"
                 style={{ borderColor: `${accent}44`, backgroundColor: `${accent}12` }}
               >
                 <div className="text-[9px] font-mono uppercase tracking-widest text-white/40">Your club</div>
@@ -278,7 +278,7 @@ export default function LeaderLayout({ children }: { children: React.ReactNode }
               </div>
             ) : (
               <div
-                className="w-11 h-11 mx-auto rounded-xl border flex items-center justify-center font-black text-sm"
+                className="w-11 h-11 mx-auto rounded-xl border flex items-center justify-center font-black text-sm shrink-0"
                 title={cohort}
                 style={{ borderColor: `${accent}44`, backgroundColor: `${accent}18`, color: accent }}
               >
@@ -286,7 +286,7 @@ export default function LeaderLayout({ children }: { children: React.ReactNode }
               </div>
             )}
 
-            <nav className="space-y-1">
+            <nav className={`space-y-1 flex-1 overflow-y-auto scrollbar-none ${sidebarOpen ? 'pr-1' : ''}`}>
               {menu.map((item) => {
                 const isActive = normalise(item.path) === current;
                 const Icon = item.icon;
@@ -312,7 +312,7 @@ export default function LeaderLayout({ children }: { children: React.ReactNode }
             </nav>
           </div>
 
-          <div className="pt-4 border-t border-white/5 space-y-3">
+          <div className="pt-4 border-t border-white/5 space-y-3 shrink-0">
             <div className={`flex items-center bg-white/5 rounded-xl border border-white/10 ${sidebarOpen ? 'gap-2.5 p-2.5' : 'justify-center p-1.5'}`}>
               <span className="w-8 h-8 rounded-lg flex items-center justify-center font-black text-sm shrink-0" style={{ backgroundColor: `${accent}22`, color: accent }}>
                 {(leaderName || 'L').charAt(0).toUpperCase()}
@@ -341,8 +341,8 @@ export default function LeaderLayout({ children }: { children: React.ReactNode }
 
         {/* --- MAIN --- */}
         <main className="flex-1 min-w-0 flex flex-col min-h-screen">
-          <header className="relative h-14 border-b border-white/10 bg-black/20 backdrop-blur-md px-4 md:px-6 flex items-center justify-between z-20">
-            <div className="flex items-center gap-2 font-mono text-xs text-white/40">
+          <header className="relative h-14 border-b border-white/10 bg-black/20 backdrop-blur-md px-4 md:px-6 flex items-center justify-between gap-3 z-20">
+            <div className="flex min-w-0 items-center gap-2 whitespace-nowrap overflow-hidden font-mono text-xs text-white/40">
               <button
                 onClick={() => setMobileMenuOpen(true)}
                 aria-label="Open the menu"
@@ -360,7 +360,7 @@ export default function LeaderLayout({ children }: { children: React.ReactNode }
             </div>
 
             {/* Live clock + light/dark switch, matching the member dashboard. */}
-            <div className="hidden md:flex absolute left-1/2 -translate-x-1/2 items-center gap-2.5 border border-white/10 bg-white/5 px-4 py-1.5 rounded-full font-mono">
+            <div className="hidden md:flex shrink-0 items-center gap-2.5 border border-white/10 bg-white/5 px-4 py-1.5 rounded-full font-mono">
               <Clock className="w-4 h-4 text-primary" strokeWidth={1.5} />
               <span className="text-white font-bold font-mono text-lg min-w-[100px] text-center leading-none tabular-nums">{timeStr || '00:00:00'}</span>
               <div className="h-4 w-[1px] bg-white/15 ml-1.5 mr-0.5 shrink-0" />
@@ -396,7 +396,7 @@ export default function LeaderLayout({ children }: { children: React.ReactNode }
                 <span className="font-mono text-[11px] font-bold uppercase tracking-wider hidden sm:inline">Zen</span>
               </button>
               <SwitchRoleButton />
-              <span className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[10px] font-mono font-bold uppercase tracking-wider" style={{ borderColor: `${accent}55`, backgroundColor: `${accent}18`, color: accent }}>
+              <span className="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[10px] font-mono font-bold uppercase tracking-wider" style={{ borderColor: `${accent}55`, backgroundColor: `${accent}18`, color: accent }}>
                 <Users className="w-3 h-3" /> Club lead
               </span>
             </div>
