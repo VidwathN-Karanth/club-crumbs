@@ -11,6 +11,7 @@ import {
 } from 'framer-motion';
 
 import LayoraMark from '@/components/LayoraMark';
+import ObfuscatedEmail from '@/components/ObfuscatedEmail';
 import { CLUB_META, COHORTS, type Cohort } from '@/lib/cohorts';
 
 /** Which lucide glyph fronts each club card. */
@@ -591,18 +592,18 @@ function Footer() {
               </span>
             </div>
             <div className="flex flex-col gap-1.5">
-              <a
-                href="mailto:4mt24cs239@mite.ac.in"
+              <ObfuscatedEmail
+                user="4mt24cs239"
+                domain="mite.ac.in"
                 className="flex items-center gap-1.5 font-jetbrains text-[11px] text-white/40 transition hover:text-white/70"
-              >
-                <Mail className="h-3 w-3" strokeWidth={2} /> 4mt24cs239@mite.ac.in
-              </a>
-              <a
-                href="mailto:shreejith@mite.ac.in"
+                icon={<Mail className="h-3 w-3" strokeWidth={2} />}
+              />
+              <ObfuscatedEmail
+                user="shreejith"
+                domain="mite.ac.in"
                 className="flex items-center gap-1.5 font-jetbrains text-[11px] text-white/40 transition hover:text-white/70"
-              >
-                <Mail className="h-3 w-3" strokeWidth={2} /> shreejith@mite.ac.in
-              </a>
+                icon={<Mail className="h-3 w-3" strokeWidth={2} />}
+              />
             </div>
           </div>
         </div>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import ObfuscatedEmail from '@/components/ObfuscatedEmail';
 import { ArrowLeft, ShieldCheck, Eye, Database, Trash2, Key, Puzzle } from 'lucide-react';
 import LayoraMark from '@/components/LayoraMark';
 
@@ -152,7 +153,7 @@ export default function PrivacyPolicyPage() {
             <p>
               If you have any questions or data requests regarding our privacy standards, you can reach out directly via:
               <br />
-              <strong className="text-white">Email:</strong> vidwathkaranth@gmail.com
+              <strong className="text-white">Email:</strong> <ObfuscatedEmail user="vidwathkaranth" domain="gmail.com" />
             </p>
           </section>
         </div>

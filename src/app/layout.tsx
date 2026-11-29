@@ -2,6 +2,9 @@ import type { Metadata, Viewport } from "next";
 import { Mulish, Sora } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
 import { dark } from "@clerk/themes";
+// Pinned (exact version in package.json) so Clerk UI updates can't silently
+// break our appearance overrides; this also stops the structural-CSS warning.
+import { ui } from "@clerk/ui";
 import { SyncProvider } from "@/components/SyncProvider";
 import CookieConsent from "@/components/CookieConsent";
 import { SpeedInsights } from "@vercel/speed-insights/next";
@@ -88,6 +91,7 @@ export default function RootLayout({
 }>) {
   return (
     <ClerkProvider
+      ui={ui}
       appearance={{
         // Clerk 7 renamed this from `baseTheme`.
         theme: dark,
