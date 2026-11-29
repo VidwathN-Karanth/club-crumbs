@@ -465,6 +465,7 @@ export default function ReportEditor({ report, backUrl }: ReportEditorProps) {
       height: '100%',
       width: '100%',
       storageManager: false, // we handle persistence manually
+      telemetry: false, // its usage beacon is blocked by our CSP anyway
       panels: { defaults: [] }, // disable default GrapesJS chrome
       blockManager: {
         appendTo: blocksContainerRef.current || undefined,
