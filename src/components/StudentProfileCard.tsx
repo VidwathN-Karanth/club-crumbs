@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Award, BookOpen, CalendarClock, Code2, Crown, ExternalLink, FileText, Flame,
@@ -59,6 +60,8 @@ interface Props {
   /** Extra staff-only controls rendered at the bottom (e.g. the admin override). */
   children?: (profile: StudentProfile) => ReactNode;
 }
+
+const noop = () => () => {};
 
 function Section({ icon: Icon, title, aside, children }: { icon: typeof Award; title: string; aside?: ReactNode; children: ReactNode }) {
   return (
@@ -138,7 +141,12 @@ export default function StudentProfileCard({ cohort, email, onClose, children }:
   const displayName = p?.name || email?.split('@')[0] || 'Student';
   const lcTotal = p ? p.leetcode.easy + p.leetcode.medium + p.leetcode.hard : 0;
 
-  return (
+  // Portalled to <body>: the console's content pane is its own stacking
+  // context, which would otherwise trap the card under the sidebar and header.
+  const mounted = useSyncExternalStore(noop, () => true, () => false);
+  if (!mounted) return null;
+
+  return createPortal(
     <>
       <AnimatePresence>
         {email && (
@@ -379,6 +387,7 @@ export default function StudentProfileCard({ cohort, email, onClose, children }:
         )}
       </AnimatePresence>
       <CertificatePreview certificate={preview} onClose={() => setPreview(null)} />
-    </>
+    </>,
+    document.body
   );
 }

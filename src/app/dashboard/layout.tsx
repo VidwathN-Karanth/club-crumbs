@@ -186,7 +186,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   if (!mockAuth && isAdmin) return null;
 
   return (
-    <div className="min-h-screen bg-cyber-dark text-white flex relative overflow-hidden font-mono">
+    <div className="h-dvh bg-cyber-dark text-white flex relative overflow-hidden font-mono">
       {/* Background Neon Elements */}
       <div className="hidden glow-orb w-[500px] h-[500px] bg-cyber-purple/20 top-0 left-[-200px]"></div>
       <div className="hidden glow-orb w-[500px] h-[500px] bg-cyber-blue/20 bottom-0 right-0"></div>
@@ -397,7 +397,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       </motion.aside>
 
       {/* --- CENTER WORKSPACE CONTAINER --- */}
-      <main className="flex-1 min-w-0 flex flex-col min-h-screen pb-16 md:pb-0">
+      <main className="flex-1 min-w-0 flex flex-col h-dvh pb-16 md:pb-0">
         
         {/* --- DESKTOP TOP NAVIGATION BAR --- */}
         <header className="relative h-14 border-b border-white/10 bg-black/20 backdrop-blur-md px-6 hidden md:flex items-center justify-between gap-3 z-20">

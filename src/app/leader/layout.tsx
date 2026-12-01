@@ -126,7 +126,7 @@ export default function LeaderLayout({ children }: { children: React.ReactNode }
       }
     })();
 
-    return () => { cancelled = true; };
+    return () => { cancelled = true; checkedRef.current = false; };
   }, [isUserLoaded, isAuthLoaded, isSignedIn, router, isTest]);
 
   const handleSignOut = async () => {
@@ -167,7 +167,7 @@ export default function LeaderLayout({ children }: { children: React.ReactNode }
 
   return (
     <LeaderProvider value={{ cohort, leaderName, leaderEmail }}>
-      <div className="min-h-screen bg-cyber-dark text-white flex relative overflow-hidden font-mono">
+      <div className="h-dvh bg-cyber-dark text-white flex relative overflow-hidden font-mono">
         {/* --- MOBILE SIDEBAR DRAWER (left) --- */}
         <AnimatePresence>
           {mobileMenuOpen && (
@@ -340,7 +340,7 @@ export default function LeaderLayout({ children }: { children: React.ReactNode }
         </motion.aside>
 
         {/* --- MAIN --- */}
-        <main className="flex-1 min-w-0 flex flex-col min-h-screen">
+        <main className="flex-1 min-w-0 flex flex-col h-dvh">
           <header className="relative h-14 border-b border-white/10 bg-black/20 backdrop-blur-md px-4 md:px-6 flex items-center justify-between gap-3 z-20">
             <div className="flex min-w-0 items-center gap-2 whitespace-nowrap overflow-hidden font-mono text-xs text-white/40">
               <button

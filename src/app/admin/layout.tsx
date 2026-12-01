@@ -132,7 +132,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       }
     })();
 
-    return () => { cancelled = true; };
+    // Re-arm on cleanup: StrictMode's mount/unmount/mount would otherwise
+    // cancel the first check and skip the second, leaving the lock screen up.
+    return () => { cancelled = true; checkedRef.current = false; };
   }, [isUserLoaded, isAuthLoaded, isSignedIn, router, isTest]);
 
   useEffect(() => {
@@ -199,7 +201,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     <AdminProvider authorized={authorized} adminName={adminName} adminEmail={adminEmail}>
-      <div className="min-h-screen bg-cyber-dark text-white flex relative overflow-hidden font-mono">
+      <div className="h-dvh bg-cyber-dark text-white flex relative overflow-hidden font-mono">
         {/* --- MOBILE NAV TOPBAR --- */}
         <div className="md:hidden w-full h-14 bg-black/40 backdrop-blur-md border-b border-white/10 flex items-center justify-between gap-2 px-3 z-40 fixed top-0 left-0">
           <button
@@ -415,7 +417,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </motion.aside>
 
         {/* --- CENTER WORKSPACE --- */}
-        <main className="flex-1 min-w-0 flex flex-col min-h-screen">
+        <main className="flex-1 min-w-0 flex flex-col h-dvh">
           <header className="relative h-14 border-b border-white/10 bg-black/20 backdrop-blur-md px-6 hidden md:flex items-center justify-between gap-3 z-20">
             <div className="flex min-w-0 items-center gap-2 whitespace-nowrap overflow-hidden font-mono text-xs text-white/40">
               <span>Console:</span>
