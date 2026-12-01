@@ -59,7 +59,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ coho
     const state = (stateRow?.state ?? {}) as {
       user?: { name?: string; streakCount?: number; totalStudyHours?: number; isOnboarded?: boolean };
       courses?: { id: string; name: string; platform: string; progress: number; deadline: string }[];
-      subjects?: { id: string; name: string; code: string; credits: number }[];
     };
 
     const [user, allTime, week, certs, photoUrl] = await Promise.all([
@@ -123,7 +122,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ coho
         : null,
       certificates: certs,
       courses: (state.courses ?? []).map(({ id, name, platform, progress, deadline }) => ({ id, name, platform, progress, deadline })),
-      subjects: (state.subjects ?? []).map(({ id, name, code, credits }) => ({ id, name, code, credits })),
     });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);

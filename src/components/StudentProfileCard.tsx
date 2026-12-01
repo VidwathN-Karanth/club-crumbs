@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  Award, BookOpen, CalendarClock, Code2, Crown, ExternalLink, FileText, Flame,
+  Award, CalendarClock, Code2, Crown, ExternalLink, FileText, Flame,
   GraduationCap, Hash, Link2, Lock, Mail, Medal, Timer, Trophy, X,
 } from 'lucide-react';
 
@@ -49,7 +49,6 @@ export interface StudentProfile {
   resume: { url: string; name: string | null; uploadedAt: string | null } | null;
   certificates: InspectedCertificate[];
   courses: { id: string; name: string; platform: string; progress: number; deadline: string }[];
-  subjects: { id: string; name: string; code: string; credits: number }[];
 }
 
 interface Props {
@@ -310,42 +309,26 @@ export default function StudentProfileCard({ cohort, email, onClose, children }:
                       </Section>
                     </div>
 
-                    <div className="grid md:grid-cols-2 gap-5">
-                      <Section icon={FileText} title="Resume">
-                        {p.resume ? (
-                          <a
-                            href={p.resume.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center justify-between gap-3 p-3 rounded-lg bg-cyber-blue/10 border border-cyber-blue/30 hover:border-cyber-blue transition"
-                          >
-                            <span className="min-w-0">
-                              <span className="block text-xs font-bold text-white truncate">{p.resume.name || 'Resume'}</span>
-                              <span className="block text-[10px] text-white/40">Uploaded {formatDate(p.resume.uploadedAt)}</span>
-                            </span>
-                            <span className="text-[10px] font-bold text-cyber-blue flex items-center gap-1 shrink-0">
-                              OPEN <ExternalLink className="w-3 h-3" />
-                            </span>
-                          </a>
-                        ) : (
-                          <p className="text-[11px] text-white/30">No resume uploaded.</p>
-                        )}
-                      </Section>
-
-                      <Section icon={BookOpen} title="Subjects" aside={<span className="text-[9px] text-white/30">{p.subjects.length}</span>}>
-                        {p.subjects.length > 0 ? (
-                          <div className="flex flex-wrap gap-1.5">
-                            {p.subjects.map((s) => (
-                              <span key={s.id} className="px-2 py-1 rounded-md bg-black/30 border border-white/5 text-[10px] text-white/70">
-                                <span className="font-mono text-cyber-blue">{s.code}</span> {s.name}
-                              </span>
-                            ))}
-                          </div>
-                        ) : (
-                          <p className="text-[11px] text-white/30">No subjects added.</p>
-                        )}
-                      </Section>
-                    </div>
+                    <Section icon={FileText} title="Resume">
+                      {p.resume ? (
+                        <a
+                          href={p.resume.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center justify-between gap-3 p-3 rounded-lg bg-cyber-blue/10 border border-cyber-blue/30 hover:border-cyber-blue transition"
+                        >
+                          <span className="min-w-0">
+                            <span className="block text-xs font-bold text-white truncate">{p.resume.name || 'Resume'}</span>
+                            <span className="block text-[10px] text-white/40">Uploaded {formatDate(p.resume.uploadedAt)}</span>
+                          </span>
+                          <span className="text-[10px] font-bold text-cyber-blue flex items-center gap-1 shrink-0">
+                            OPEN <ExternalLink className="w-3 h-3" />
+                          </span>
+                        </a>
+                      ) : (
+                        <p className="text-[11px] text-white/30">No resume uploaded.</p>
+                      )}
+                    </Section>
 
                     <Section icon={CalendarClock} title="Active courses" aside={<span className="text-[9px] text-white/30">{p.courses.length}</span>}>
                       {p.courses.length > 0 ? (

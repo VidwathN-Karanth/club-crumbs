@@ -32,7 +32,6 @@ interface TelemetryUser {
       isOnboarded?: boolean;
       freeBlocks?: { id: string; start: string; end: string; label?: string }[];
     };
-    subjects?: { id: string; name: string; code: string; credits: number; difficulty: string; priority: string }[];
     tasks?: { id: string; status: string }[];
   };
 }
@@ -213,7 +212,6 @@ export default function AdminStudentsPage() {
                   <th className="p-4 font-normal">Status</th>
                   <th className="p-4 font-normal">Streak</th>
                   <th className="p-4 font-normal text-right">Study time</th>
-                  <th className="p-4 font-normal text-center">Subjects</th>
                   <th className="p-4 font-normal text-center">Tasks done</th>
                   <th className="p-4 font-normal">Last sync</th>
                   <th className="p-4 font-normal text-center w-28">Actions</th>
@@ -266,11 +264,6 @@ export default function AdminStudentsPage() {
                       </td>
                       <td className="p-4 text-right font-bold text-white">
                         {profile.totalStudyHours?.toFixed(1) || '0.0'}h
-                      </td>
-                      <td className="p-4 text-center">
-                        <span className="px-2 py-0.5 bg-white/5 rounded border border-white/10 font-bold">
-                          {u.state.subjects?.length || 0}
-                        </span>
                       </td>
                       <td className="p-4 text-center">
                         <span className={`px-2 py-0.5 rounded font-bold ${
