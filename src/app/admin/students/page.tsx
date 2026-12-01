@@ -1,18 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import {
-  Activity, Building2, Calendar, Clock, Crown, ExternalLink, Eye, Flame, RefreshCw,
-  Search, Settings, Trash2, Users, X,
-} from 'lucide-react';
+import { Crown, Eye, Flame, RefreshCw, Search, Settings, Trash2, Users } from 'lucide-react';
 
 import { apiFetch, errorMessage, readJson } from '@/lib/apiClient';
-import { formatDate, formatDateTime } from '@/lib/dateFormat';
-import { getPlatformDisplay } from '@/lib/courseUtils';
-import CertificateGroups, { type InspectedCertificate } from '@/components/CertificateGroups';
+import { formatDateTime } from '@/lib/dateFormat';
+import StudentProfileCard from '@/components/StudentProfileCard';
 import { useAdmin } from '../AdminContext';
-import CertificatePreview from '../_components/CertificatePreview';
 import { PanelEmpty, PanelError, PanelLoading, SectionHeader } from '../_components/PanelState';
 import { useSectionData } from '../_components/useSectionData';
 
@@ -38,17 +33,9 @@ interface TelemetryUser {
       freeBlocks?: { id: string; start: string; end: string; label?: string }[];
     };
     subjects?: { id: string; name: string; code: string; credits: number; difficulty: string; priority: string }[];
-    tasks?: { id: string; title: string; status: string; deadline: string; estimatedMinutes: number; actualMinutesSpent: number; subjectName?: string }[];
-    timetable?: { id: string; day: number; start: string; end: string; title: string; type: string; subjectCode?: string; completed?: boolean; details?: string }[];
-    courses?: { id: string; name: string; platform: string; progress: number; weeklyGoal: number; deadline: string }[];
-    websites?: { id: string; name: string; url: string; timeSpentGoal: number }[];
+    tasks?: { id: string; status: string }[];
   };
 }
-
-const TABS = ['profile', 'subjects', 'tasks', 'courses', 'timetable', 'certificates'] as const;
-type Tab = (typeof TABS)[number];
-
-const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 /** "3m ago" up to a day, then a real date. */
 function formatLastSync(iso: string): string {
@@ -75,10 +62,7 @@ export default function AdminStudentsPage() {
   const [query, setQuery] = useState('');
 
   const [selected, setSelected] = useState<TelemetryUser | null>(null);
-  const [tab, setTab] = useState<Tab>('profile');
-  const [certificates, setCertificates] = useState<InspectedCertificate[]>([]);
-  const [loadingCerts, setLoadingCerts] = useState(false);
-  const [preview, setPreview] = useState<InspectedCertificate | null>(null);
+  const closeCard = useCallback(() => setSelected(null), []);
 
   const [editStreak, setEditStreak] = useState(0);
   const [editHours, setEditHours] = useState(0);
@@ -125,34 +109,13 @@ export default function AdminStudentsPage() {
    * student, and seeding them at the moment of the click is both the React
    * team's advice for this shape and one render fewer than syncing after.
    */
-  const inspect = (user: TelemetryUser, startTab: Tab = 'profile') => {
+  const inspect = (user: TelemetryUser) => {
+    if (!user.state.user?.email) return; // the profile card is keyed by email
     setSelected(user);
-    setTab(startTab);
     setEditStreak(user.state.user?.streakCount || 0);
     setEditHours(user.state.user?.totalStudyHours || 0);
     setSaveNote('');
   };
-
-  useEffect(() => {
-    if (!selected || tab !== 'certificates') return;
-    let cancelled = false;
-
-    (async () => {
-      setLoadingCerts(true);
-      try {
-        const data = await readJson<InspectedCertificate[]>(
-          await apiFetch(`/api/admin/certificates?userId=${encodeURIComponent(selected.id)}`)
-        );
-        if (!cancelled) setCertificates(Array.isArray(data) ? data : []);
-      } catch {
-        if (!cancelled) setCertificates([]);
-      } finally {
-        if (!cancelled) setLoadingCerts(false);
-      }
-    })();
-
-    return () => { cancelled = true; };
-  }, [selected, tab]);
 
   const saveOverride = async () => {
     if (!selected) return;
@@ -263,7 +226,11 @@ export default function AdminStudentsPage() {
                   const done = tasks.filter((t) => t.status === 'completed').length;
 
                   return (
-                    <tr key={u.id} className={`transition group ${u.isLeader ? 'bg-amber-400/10 hover:bg-amber-400/15' : 'hover:bg-white/3'}`}>
+                    <tr
+                      key={u.id}
+                      onClick={() => inspect(u)}
+                      className={`transition group cursor-pointer ${u.isLeader ? 'bg-amber-400/10 hover:bg-amber-400/15' : 'hover:bg-white/3'}`}
+                    >
                       <td className="p-4">
                         <div className="flex items-center gap-3">
                           <span className={`w-8 h-8 rounded-lg border flex items-center justify-center font-bold text-sm shrink-0 ${u.isLeader ? 'bg-amber-400/15 border-amber-400/30 text-amber-300' : 'bg-white/5 border-white/10 text-cyber-blue'}`}>
@@ -321,14 +288,14 @@ export default function AdminStudentsPage() {
                       <td className="p-4">
                         <div className="flex items-center justify-center gap-2">
                           <button
-                            onClick={() => inspect(u)}
+                            onClick={(e) => { e.stopPropagation(); inspect(u); }}
                             className="p-1.5 rounded-lg border border-white/10 hover:border-cyber-blue text-white/60 hover:text-cyber-blue transition cursor-pointer"
-                            title="Inspect"
+                            title="Open profile"
                           >
                             <Eye className="w-3.5 h-3.5" />
                           </button>
                           <button
-                            onClick={() => setConfirmDelete(u)}
+                            onClick={(e) => { e.stopPropagation(); setConfirmDelete(u); }}
                             className="p-1.5 rounded-lg border border-white/10 hover:border-rose-400 text-white/60 hover:text-rose-400 transition cursor-pointer"
                             title="Purge synced state"
                           >
@@ -389,295 +356,53 @@ export default function AdminStudentsPage() {
         )}
       </AnimatePresence>
 
-      {/* --- Student inspector --- */}
-      <AnimatePresence>
-        {selected && (
-          <div className="fixed inset-0 z-[60] flex items-center justify-end">
-            <motion.div
-              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-              onClick={() => setSelected(null)}
-              className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-            />
-            <motion.div
-              initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }}
-              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-              className="relative w-full max-w-2xl h-screen bg-[#1A1D22]/95 border-l border-white/10 flex flex-col z-10 shadow-2xl"
-            >
-              <div className="p-6 border-b border-white/10 bg-white/2 flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="w-10 h-10 rounded-lg bg-cyber-blue/10 border border-cyber-blue/30 flex items-center justify-center text-cyber-blue font-bold text-lg shrink-0">
-                    {selected.state.user?.name?.charAt(0).toUpperCase() || 'U'}
-                  </span>
-                  <div className="min-w-0">
-                    <h3 className="text-sm font-black text-white truncate">
-                      {selected.state.user?.name || 'Anonymous student'}
-                    </h3>
-                    <p className="text-[10px] text-white/40 truncate">
-                      {selected.state.user?.email || selected.id}
-                    </p>
-                  </div>
+      {/* --- Student profile card --- */}
+      <StudentProfileCard
+        cohort={selectedCohort}
+        email={selected?.state.user?.email ?? null}
+        onClose={closeCard}
+      >
+        {() => (
+          <details className="bg-white/2 border border-cyber-purple/20 rounded-xl p-4 group/override">
+            <summary className="text-[10px] text-cyber-purple font-bold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer list-none">
+              <Settings className="w-3.5 h-3.5" /> Admin telemetry override
+            </summary>
+            <div className="mt-4 space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label htmlFor="edit-streak" className="text-[10px] text-white/50 font-mono uppercase">Streak (days)</label>
+                  <input
+                    id="edit-streak"
+                    type="number"
+                    value={editStreak}
+                    onChange={(e) => setEditStreak(Math.max(0, parseInt(e.target.value) || 0))}
+                    className="w-full bg-black/40 border border-white/10 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-cyber-purple"
+                  />
                 </div>
-                <button
-                  onClick={() => setSelected(null)}
-                  aria-label="Close"
-                  className="p-1.5 rounded-lg border border-white/10 hover:border-white/30 text-white/50 hover:text-white transition cursor-pointer shrink-0"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                <div className="space-y-1.5">
+                  <label htmlFor="edit-hours" className="text-[10px] text-white/50 font-mono uppercase">Study hours</label>
+                  <input
+                    id="edit-hours"
+                    type="number"
+                    step="0.1"
+                    value={editHours}
+                    onChange={(e) => setEditHours(Math.max(0, parseFloat(e.target.value) || 0))}
+                    className="w-full bg-black/40 border border-white/10 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-cyber-purple"
+                  />
+                </div>
               </div>
-
-              <div className="flex border-b border-white/5 bg-black/40 overflow-x-auto shrink-0 scrollbar-none">
-                {TABS.map((t) => (
-                  <button
-                    key={t}
-                    onClick={() => setTab(t)}
-                    className={`px-4 py-3 text-[10px] font-bold tracking-wider uppercase border-b-2 whitespace-nowrap transition cursor-pointer ${
-                      tab === t
-                        ? 'border-cyber-blue text-cyber-blue bg-white/2'
-                        : 'border-transparent text-white/40 hover:text-white/80'
-                    }`}
-                  >
-                    {t}
-                  </button>
-                ))}
-              </div>
-
-              <div className="flex-1 overflow-y-auto p-6 space-y-6">
-                {tab === 'profile' && (
-                  <div className="space-y-6">
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="bg-white/2 border border-white/5 rounded-xl p-4">
-                        <div className="text-[10px] text-white/40 font-bold uppercase tracking-wider flex items-center gap-1.5">
-                          <Clock className="w-3.5 h-3.5 text-cyber-purple" /> Free study slots
-                        </div>
-                        <div className="mt-2 text-xs font-bold text-white">
-                          {selected.state.user?.freeBlocks?.length || 0} blocks
-                        </div>
-                      </div>
-                      <div className="bg-white/2 border border-white/5 rounded-xl p-4">
-                        <div className="text-[10px] text-white/40 font-bold uppercase tracking-wider flex items-center gap-1.5">
-                          <Building2 className="w-3.5 h-3.5 text-cyber-blue" /> Onboarded
-                        </div>
-                        <div className="mt-2 text-xs font-bold text-white">
-                          {selected.state.user?.isOnboarded ? 'Yes' : 'Not yet'}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="bg-white/2 border border-white/5 rounded-xl p-4 space-y-3">
-                      <div className="text-[10px] text-white/40 font-bold uppercase tracking-wider flex items-center gap-1.5">
-                        <Activity className="w-3.5 h-3.5 text-amber-500" /> Quick launchers
-                      </div>
-                      {selected.state.websites && selected.state.websites.length > 0 ? (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                          {selected.state.websites.map((w) => (
-                            <div key={w.id || w.name} className="p-2 border border-white/5 rounded-lg bg-black/40 flex items-center justify-between gap-2 text-xs">
-                              <span className="font-semibold text-white truncate">{w.name}</span>
-                              <span className="text-[10px] text-white/40 shrink-0">{w.timeSpentGoal}m goal</span>
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="text-[11px] text-white/30">No launchers saved.</p>
-                      )}
-                    </div>
-
-                    <div className="bg-white/2 border border-white/5 rounded-xl p-4 space-y-3">
-                      <div className="text-[10px] text-white/40 font-bold uppercase tracking-wider flex items-center gap-1.5">
-                        <Calendar className="w-3.5 h-3.5 text-cyber-blue" /> Free time blocks
-                      </div>
-                      {selected.state.user?.freeBlocks && selected.state.user.freeBlocks.length > 0 ? (
-                        <div className="space-y-1.5">
-                          {selected.state.user.freeBlocks.map((fb, idx) => (
-                            <div key={fb.id || idx} className="p-2.5 border border-white/5 rounded-lg bg-black/40 flex items-center justify-between text-xs">
-                              <span className="font-bold text-white">{fb.label || `Free block ${idx + 1}`}</span>
-                              <span className="font-mono text-cyber-blue">{fb.start} – {fb.end}</span>
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="text-[11px] text-white/30">No free time slots set.</p>
-                      )}
-                    </div>
-
-                    <div className="bg-white/2 border border-cyber-purple/20 rounded-xl p-4 space-y-4">
-                      <div className="text-[10px] text-cyber-purple font-bold uppercase tracking-wider flex items-center gap-1.5">
-                        <Settings className="w-3.5 h-3.5" /> Telemetry override
-                      </div>
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-1.5">
-                          <label htmlFor="edit-streak" className="text-[10px] text-white/50 font-mono uppercase">Streak (days)</label>
-                          <input
-                            id="edit-streak"
-                            type="number"
-                            value={editStreak}
-                            onChange={(e) => setEditStreak(Math.max(0, parseInt(e.target.value) || 0))}
-                            className="w-full bg-black/40 border border-white/10 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-cyber-purple"
-                          />
-                        </div>
-                        <div className="space-y-1.5">
-                          <label htmlFor="edit-hours" className="text-[10px] text-white/50 font-mono uppercase">Study hours</label>
-                          <input
-                            id="edit-hours"
-                            type="number"
-                            step="0.1"
-                            value={editHours}
-                            onChange={(e) => setEditHours(Math.max(0, parseFloat(e.target.value) || 0))}
-                            className="w-full bg-black/40 border border-white/10 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-cyber-purple"
-                          />
-                        </div>
-                      </div>
-                      <button
-                        onClick={saveOverride}
-                        disabled={saving}
-                        className="w-full flex items-center justify-center gap-2 border border-cyber-purple/30 hover:border-cyber-purple bg-cyber-purple/10 hover:bg-cyber-purple/25 text-cyber-purple hover:text-white py-2 rounded-xl text-xs font-bold transition cursor-pointer disabled:opacity-50"
-                      >
-                        {saving ? 'SAVING…' : 'WRITE OVERRIDE'}
-                      </button>
-                      {saveNote && <p className="text-[10px] font-mono text-white/50 text-center">{saveNote}</p>}
-                    </div>
-                  </div>
-                )}
-
-                {tab === 'subjects' && (
-                  (selected.state.subjects?.length ?? 0) > 0 ? (
-                    <div className="space-y-2">
-                      {selected.state.subjects!.map((sub) => (
-                        <div key={sub.id} className="p-4 border border-white/5 rounded-xl bg-white/2 flex items-center justify-between gap-4">
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2">
-                              <span className="font-bold text-white text-xs truncate">{sub.name}</span>
-                              <span className="text-[10px] font-mono bg-cyber-blue/15 text-cyber-blue px-1.5 py-0.5 rounded border border-cyber-blue/20 shrink-0">{sub.code}</span>
-                            </div>
-                            <div className="text-[10px] text-white/40 mt-1 font-mono">
-                              Difficulty: {sub.difficulty} · Credits: {sub.credits}
-                            </div>
-                          </div>
-                          <span className={`px-2 py-0.5 rounded text-[9px] font-bold shrink-0 ${
-                            sub.priority === 'High'
-                              ? 'bg-red-500/10 text-red-400 border border-red-500/20'
-                              : sub.priority === 'Medium'
-                                ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                                : 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
-                          }`}>
-                            {sub.priority.toUpperCase()}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  ) : <PanelEmpty>No subjects configured.</PanelEmpty>
-                )}
-
-                {tab === 'tasks' && (
-                  (selected.state.tasks?.length ?? 0) > 0 ? (
-                    <div className="space-y-2">
-                      {selected.state.tasks!.map((task) => (
-                        <div key={task.id} className="p-3 border border-white/5 rounded-xl bg-white/2 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                          <div className="min-w-0">
-                            <h4 className={`text-xs font-bold text-white truncate ${task.status === 'completed' ? 'line-through text-white/40' : ''}`}>
-                              {task.title}
-                            </h4>
-                            <div className="text-[9px] text-white/40 mt-1 font-mono truncate">
-                              {task.subjectName || 'General'} · due {formatDate(task.deadline)}
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-3 shrink-0">
-                            <span className="text-[10px] text-white/50 font-mono">
-                              {task.actualMinutesSpent} / {task.estimatedMinutes}m
-                            </span>
-                            <span className={`px-2 py-0.5 rounded text-[9px] font-bold ${
-                              task.status === 'completed'
-                                ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/25'
-                                : task.status === 'in_progress'
-                                  ? 'bg-cyber-blue/15 text-cyber-blue border border-cyber-blue/25'
-                                  : 'bg-white/5 border border-white/10 text-white/50'
-                            }`}>
-                              {task.status.toUpperCase().replace('_', ' ')}
-                            </span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  ) : <PanelEmpty>No tasks registered.</PanelEmpty>
-                )}
-
-                {tab === 'courses' && (
-                  (selected.state.courses?.length ?? 0) > 0 ? (
-                    <div className="space-y-3">
-                      {selected.state.courses!.map((course) => (
-                        <div key={course.id} className="p-4 border border-white/5 rounded-xl bg-white/2 space-y-3">
-                          <div className="flex items-center justify-between gap-3">
-                            <div className="min-w-0">
-                              <h4 className="text-xs font-bold text-white truncate">{course.name}</h4>
-                              <div className="flex items-center gap-2 mt-0.5">
-                                <span className="text-[10px] text-white/40 font-mono truncate">
-                                  {getPlatformDisplay(course.platform)} · due {formatDate(course.deadline)}
-                                </span>
-                                {course.platform?.startsWith('http') && (
-                                  <a
-                                    href={course.platform}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="text-[9px] text-cyber-blue hover:underline flex items-center gap-0.5 shrink-0"
-                                  >
-                                    Visit <ExternalLink className="w-2.5 h-2.5" />
-                                  </a>
-                                )}
-                              </div>
-                            </div>
-                            <span className="text-xs text-cyber-blue font-bold font-mono shrink-0">{course.progress}%</span>
-                          </div>
-                          <div className="progress-track">
-                            <div className="progress-fill bg-cyber-blue" style={{ width: `${course.progress}%` }} />
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  ) : <PanelEmpty>No online courses enrolled.</PanelEmpty>
-                )}
-
-                {tab === 'timetable' && (
-                  (selected.state.timetable?.length ?? 0) > 0 ? (
-                    <div className="space-y-2">
-                      {selected.state.timetable!.map((block) => (
-                        <div key={block.id} className="p-3 border border-white/5 rounded-xl bg-white/2 flex items-center justify-between gap-3 text-xs">
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2">
-                              <span className="font-bold text-white truncate">{block.title}</span>
-                              <span className="text-[9px] bg-white/5 px-1 rounded text-white/40 font-mono uppercase shrink-0">{block.type}</span>
-                            </div>
-                            <div className="text-[10px] text-white/40 mt-1 font-mono">
-                              {DAYS[block.day]} · {block.start} – {block.end}
-                              {block.subjectCode ? ` (${block.subjectCode})` : ''}
-                            </div>
-                          </div>
-                          {block.completed && (
-                            <span className="p-1 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[9px] font-bold shrink-0">
-                              COMPLETED
-                            </span>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  ) : <PanelEmpty>No weekly schedule yet.</PanelEmpty>
-                )}
-
-                {tab === 'certificates' && (
-                  loadingCerts ? (
-                    <PanelLoading message="Fetching certificates…" />
-                  ) : certificates.length === 0 ? (
-                    <PanelEmpty>No certificates uploaded by this student.</PanelEmpty>
-                  ) : (
-                    <CertificateGroups certificates={certificates} onPreview={setPreview} accent="blue" />
-                  )
-                )}
-              </div>
-            </motion.div>
-          </div>
+              <button
+                onClick={saveOverride}
+                disabled={saving}
+                className="w-full flex items-center justify-center gap-2 border border-cyber-purple/30 hover:border-cyber-purple bg-cyber-purple/10 hover:bg-cyber-purple/25 text-cyber-purple hover:text-white py-2 rounded-xl text-xs font-bold transition cursor-pointer disabled:opacity-50"
+              >
+                {saving ? 'SAVING…' : 'WRITE OVERRIDE'}
+              </button>
+              {saveNote && <p className="text-[10px] font-mono text-white/50 text-center">{saveNote}</p>}
+            </div>
+          </details>
         )}
-      </AnimatePresence>
-
-      <CertificatePreview certificate={preview} onClose={() => setPreview(null)} />
+      </StudentProfileCard>
     </div>
   );
 }

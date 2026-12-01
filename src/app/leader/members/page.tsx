@@ -8,6 +8,7 @@ import { apiFetch, errorMessage, readJson } from '@/lib/apiClient';
 import { formatDateTime } from '@/lib/dateFormat';
 import { parseEmailList } from '@/lib/emails';
 import { useLeader } from '../LeaderContext';
+import StudentProfileCard from '@/components/StudentProfileCard';
 
 interface Member {
   email: string;
@@ -32,6 +33,8 @@ export default function LeaderMembersPage() {
   const [addError, setAddError] = useState('');
 
   const [confirmRemove, setConfirmRemove] = useState<Member | null>(null);
+  const [profileEmail, setProfileEmail] = useState<string | null>(null);
+  const closeProfile = useCallback(() => setProfileEmail(null), []);
   const [removing, setRemoving] = useState(false);
 
   const load = useCallback(async () => {
@@ -194,7 +197,7 @@ export default function LeaderMembersPage() {
               </thead>
               <tbody className="divide-y divide-white/5">
                 {filtered.map((m) => (
-                  <tr key={m.email} className="hover:bg-white/3 transition">
+                  <tr key={m.email} onClick={() => setProfileEmail(m.email)} className="hover:bg-white/3 transition cursor-pointer">
                     <td className="p-4">
                       <div className="flex items-center gap-3">
                         <span className="w-8 h-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center font-bold text-sm text-white/70 shrink-0">
@@ -221,7 +224,7 @@ export default function LeaderMembersPage() {
                     <td className="p-4">
                       <div className="flex justify-center">
                         <button
-                          onClick={() => setConfirmRemove(m)}
+                          onClick={(e) => { e.stopPropagation(); setConfirmRemove(m); }}
                           className="p-1.5 rounded-lg border border-white/10 hover:border-rose-400 text-white/60 hover:text-rose-400 transition cursor-pointer"
                           title="Remove and purge"
                         >
@@ -281,6 +284,8 @@ export default function LeaderMembersPage() {
           </div>
         )}
       </AnimatePresence>
+
+      <StudentProfileCard cohort={cohort} email={profileEmail} onClose={closeProfile} />
     </div>
   );
 }
